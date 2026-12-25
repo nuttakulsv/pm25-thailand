@@ -1,0 +1,72 @@
+name: pm25-thailand
+
+services:
+  influxdb:
+    image: influxdb:2.10.3
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: ${ADMIN_PASSWORD:?run ./setup.sh first}
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUX_TOKEN:?run ./setup.sh first}
+      DOCKER_INFLUXDB_INIT_ORG: pm25
+      DOCKER_INFLUXDB_INIT_BUCKET: air
+      DOCKER_INFLUXDB_INIT_RETENTION: 0s # keep everything, a year is well under 1 GB
+    volumes: ["influxdb:/var/lib/influxdb2"]
+    healthcheck:
+      test: ["CMD", "influx", "ping"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  # Reads the latest value of every station, every ten minutes.
+  telegraf:
+    image: telegraf:1.41.0
+    environment:
+      INFLUX_TOKEN: ${INFLUX_TOKEN}
+      SSL_CERT_DIR: /etc/ssl/certs:/certs # see certs/lets-encrypt.pem
+    volumes: ["./telegraf/telegraf.conf:/etc/telegraf/telegraf.conf:ro", "./certs:/certs:ro"]
+    depends_on: { influxdb: { condition: service_healthy } }
+    restart: unless-stopped
+
+  # Fills in hourly values: the last HISTORY_DAYS at first, then the last two days every hour.
+  history:
+    image: python:3.14-alpine
+    command: python -u /history.py
+    environment:
+      INFLUX_TOKEN: ${INFLUX_TOKEN}
+      HISTORY_DAYS: ${HISTORY_DAYS:-7}
+    volumes: ["./history/history.py:/history.py:ro", "./certs:/certs:ro"]
+    depends_on: { influxdb: { condition: service_healthy } }
+    init: true
+    user: nobody
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      GF_AUTH_ANONYMOUS_ENABLED: "true" # visitors can look, not edit
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /dashboards/pm25.json
+      GF_DATE_FORMATS_DEFAULT_TIMEZONE: Asia/Bangkok
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      INFLUX_TOKEN: ${INFLUX_TOKEN}
+      LINE_GATEWAY_TOKEN: ${AUTH_TOKEN:-not-set}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/dashboards:ro
+      - grafana:/var/lib/grafana
+    ports: ["127.0.0.1:${GRAFANA_PORT:-3000}:3000"]
+    depends_on: { influxdb: { condition: service_healthy } }
+    restart: unless-stopped
+
+  # docker compose --profile line up -d
+  alertmanager-line:
+    image: ghcr.io/nuttakulsv/alertmanager-line:1
+    profiles: [line]
+    env_file: .env
+    stop_grace_period: 60s
+    restart: unless-stopped
+
+volumes:
+  influxdb:
+  grafana:

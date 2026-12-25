@@ -1,0 +1,654 @@
+{
+  "uid": "pm25",
+  "title": "ฝุ่น PM2.5 ประเทศไทย",
+  "tags": [
+    "pm25",
+    "thailand"
+  ],
+  "timezone": "Asia/Bangkok",
+  "schemaVersion": 41,
+  "refresh": "5m",
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "editable": true,
+  "graphTooltip": 1,
+  "links": [
+    {
+      "title": "ข้อมูลจาก Air4Thai กรมควบคุมมลพิษ",
+      "type": "link",
+      "url": "http://air4thai.pcd.go.th",
+      "icon": "external link",
+      "targetBlank": true
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "province",
+        "label": "จังหวัด",
+        "type": "query",
+        "datasource": {
+          "type": "influxdb",
+          "uid": "influxdb"
+        },
+        "query": "SHOW TAG VALUES FROM \"air_1h\" WITH KEY = \"province\"",
+        "refresh": 2,
+        "sort": 1,
+        "multi": false,
+        "includeAll": false,
+        "current": {
+          "text": "เชียงใหม่",
+          "value": "เชียงใหม่"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "ค่าเฉลี่ยทั้งประเทศ",
+      "type": "stat",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "rawQuery": true,
+          "query": "SELECT mean(\"v\") FROM (SELECT last(\"pm25\") AS \"v\" FROM \"air\" WHERE time > now() - 3h GROUP BY \"station\")",
+          "resultFormat": "table"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background_solid",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "conμgm3",
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#1E88C7",
+                "value": null
+              },
+              {
+                "color": "#2E9E4F",
+                "value": 15.1
+              },
+              {
+                "color": "#E3B505",
+                "value": 25.1
+              },
+              {
+                "color": "#EF7D00",
+                "value": 37.6
+              },
+              {
+                "color": "#D32F2F",
+                "value": 75.1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "description": "เฉลี่ยจากทุกสถานีที่ส่งค่าภายใน 3 ชั่วโมง"
+    },
+    {
+      "id": 2,
+      "title": "สถานีที่เกินมาตรฐาน",
+      "type": "stat",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "rawQuery": true,
+          "query": "SELECT count(\"v\") FROM (SELECT last(\"pm25\") AS \"v\" FROM \"air\" WHERE time > now() - 3h GROUP BY \"station\") WHERE \"v\" > 37.5",
+          "resultFormat": "table"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background_solid",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#EF7D00",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "description": "มาตรฐานไทย ค่าเฉลี่ย 24 ชั่วโมงไม่เกิน 37.5 µg/m³"
+    },
+    {
+      "id": 3,
+      "title": "สูงสุดตอนนี้",
+      "type": "stat",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "rawQuery": true,
+          "query": "SELECT max(\"v\") FROM (SELECT last(\"pm25\") AS \"v\" FROM \"air\" WHERE time > now() - 3h GROUP BY \"station\")",
+          "resultFormat": "table"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background_solid",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "conμgm3",
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#1E88C7",
+                "value": null
+              },
+              {
+                "color": "#2E9E4F",
+                "value": 15.1
+              },
+              {
+                "color": "#E3B505",
+                "value": 25.1
+              },
+              {
+                "color": "#EF7D00",
+                "value": 37.6
+              },
+              {
+                "color": "#D32F2F",
+                "value": 75.1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "title": "สถานีที่ส่งข้อมูล",
+      "type": "stat",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "rawQuery": true,
+          "query": "SELECT count(\"v\") FROM (SELECT last(\"pm25\") AS \"v\" FROM \"air\" WHERE time > now() - 3h GROUP BY \"station\")",
+          "resultFormat": "table"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background_solid",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#455A64",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "description": "สถานีที่เงียบเกิน 3 ชั่วโมงไม่ถูกนับ"
+    },
+    {
+      "id": 5,
+      "title": "PM2.5 รายสถานี",
+      "type": "geomap",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 13,
+        "h": 20
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "rawQuery": true,
+          "query": "SELECT last(\"pm25\") AS \"PM2.5\", \"lat\", \"lon\", \"name\" AS \"สถานี\", \"province\" AS \"จังหวัด\" FROM \"air\" WHERE time > now() - 3h GROUP BY \"station\"",
+          "resultFormat": "table"
+        }
+      ],
+      "options": {
+        "view": {
+          "id": "coords",
+          "lat": 13.1,
+          "lon": 101.2,
+          "zoom": 5.7
+        },
+        "basemap": {
+          "type": "default",
+          "name": "แผนที่"
+        },
+        "controls": {
+          "showZoom": true,
+          "mouseWheelZoom": false,
+          "showAttribution": true
+        },
+        "tooltip": {
+          "mode": "details"
+        },
+        "layers": [
+          {
+            "type": "markers",
+            "name": "สถานี",
+            "location": {
+              "mode": "coords",
+              "latitude": "lat",
+              "longitude": "lon"
+            },
+            "tooltip": true,
+            "config": {
+              "showLegend": true,
+              "style": {
+                "color": {
+                  "field": "PM2.5",
+                  "fixed": "dark-green"
+                },
+                "opacity": 0.9,
+                "size": {
+                  "fixed": 6,
+                  "min": 2,
+                  "max": 15
+                },
+                "symbol": {
+                  "mode": "fixed",
+                  "fixed": "img/icons/marker/circle.svg"
+                },
+                "symbolAlign": {
+                  "horizontal": "center",
+                  "vertical": "center"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#1E88C7",
+                "value": null
+              },
+              {
+                "color": "#2E9E4F",
+                "value": 15.1
+              },
+              {
+                "color": "#E3B505",
+                "value": 25.1
+              },
+              {
+                "color": "#EF7D00",
+                "value": 37.6
+              },
+              {
+                "color": "#D32F2F",
+                "value": 75.1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "PM2.5"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "conμgm3"
+              }
+            ]
+          }
+        ]
+      },
+      "description": "ค่าเฉลี่ย 24 ชั่วโมงล่าสุดของแต่ละสถานี"
+    },
+    {
+      "id": 6,
+      "title": "เรียงจากมากไปน้อย",
+      "type": "table",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb"
+      },
+      "gridPos": {
+        "x": 13,
+        "y": 4,
+        "w": 11,
+        "h": 20
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "rawQuery": true,
+          "query": "SELECT last(\"pm25\") AS \"PM2.5\", \"name\" AS \"สถานี\", \"province\" AS \"จังหวัด\" FROM \"air\" WHERE time > now() - 3h GROUP BY \"station\"",
+          "resultFormat": "table"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "PM2.5",
+            "desc": true
+          }
+        ]
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "PM2.5"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#1E88C7",
+                      "value": null
+                    },
+                    {
+                      "color": "#2E9E4F",
+                      "value": 15.1
+                    },
+                    {
+                      "color": "#E3B505",
+                      "value": 25.1
+                    },
+                    {
+                      "color": "#EF7D00",
+                      "value": 37.6
+                    },
+                    {
+                      "color": "#D32F2F",
+                      "value": 75.1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 80
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "จังหวัด"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "station": true
+            },
+            "indexByName": {
+              "PM2.5": 0,
+              "สถานี": 1,
+              "จังหวัด": 2
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "PM2.5 รายชั่วโมง: $province",
+      "type": "timeseries",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 24,
+        "h": 11
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb"
+          },
+          "rawQuery": true,
+          "query": "SELECT mean(\"pm25_1h\") FROM \"air_1h\" WHERE $timeFilter AND \"province\" =~ /^$province$/ GROUP BY time($__interval), \"name\" fill(null)",
+          "resultFormat": "time_series",
+          "alias": "$tag_name"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "conμgm3",
+          "min": 0,
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "spanNulls": 10800000,
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "#EF7D00",
+                "value": 37.5
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "description": "ค่าวัดรายชั่วโมง จึงแกว่งกว่าค่าเฉลี่ย 24 ชั่วโมงในแผนที่ สถานีของกรุงเทพมหานครบางส่วนไม่มีข้อมูลย้อนหลัง",
+      "interval": "1h"
+    }
+  ]
+}

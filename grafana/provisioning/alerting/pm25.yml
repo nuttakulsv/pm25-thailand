@@ -1,0 +1,82 @@
+apiVersion: 1
+contactPoints:
+  - orgId: 1
+    name: line
+    receivers:
+      - uid: line
+        type: webhook
+        settings:
+          url: http://alertmanager-line:8080/alert
+          authorization_scheme: Bearer
+          authorization_credentials: $LINE_GATEWAY_TOKEN
+policies:
+  - orgId: 1
+    receiver: line
+    group_by: [alertname] # one message for all provinces, to save LINE quota
+    group_wait: 1m
+    group_interval: 1h
+    repeat_interval: 12h
+groups:
+  - orgId: 1
+    name: pm25
+    folder: PM2.5
+    interval: 5m
+    rules:
+      - uid: pm25-red
+        title: ฝุ่นระดับสีแดง
+        condition: C
+        for: 0s
+        noDataState: OK # the rule below covers missing data
+        execErrState: Error
+        labels: { severity: critical }
+        annotations:
+          summary: '{{ $labels.province }} ฝุ่น PM2.5 เฉลี่ย {{ printf "%.1f" $values.B.Value }} µg/m³'
+          description: เริ่มมีผลกระทบต่อสุขภาพ เลี่ยงกิจกรรมกลางแจ้ง
+          __dashboardUid__: pm25
+          __panelId__: "5"
+        data:
+          - refId: A
+            relativeTimeRange: { from: 10800, to: 0 }
+            datasourceUid: influxdb
+            model:
+              refId: A
+              rawQuery: true
+              resultFormat: time_series
+              query: SELECT mean("v") FROM (SELECT last("pm25") AS "v" FROM "air" WHERE time > now() - 3h GROUP BY "station", "province") GROUP BY "province"
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: reduce, expression: A, reducer: last }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{ evaluator: { type: gt, params: [75] } }]
+      - uid: pm25-silent
+        title: ไม่ได้รับข้อมูลฝุ่น
+        condition: C
+        for: 15m
+        noDataState: Alerting
+        execErrState: Error
+        labels: { severity: warning }
+        annotations: { summary: ไม่มีข้อมูลใหม่จาก Air4Thai เกิน 3 ชั่วโมง }
+        data:
+          - refId: A
+            relativeTimeRange: { from: 10800, to: 0 }
+            datasourceUid: influxdb
+            model:
+              refId: A
+              rawQuery: true
+              resultFormat: time_series
+              query: SELECT count("v") FROM (SELECT last("pm25") AS "v" FROM "air" WHERE time > now() - 3h GROUP BY "station")
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: reduce, expression: A, reducer: last }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{ evaluator: { type: lt, params: [1] } }]

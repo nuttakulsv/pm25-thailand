@@ -1,0 +1,24 @@
+name: ci
+on:
+  push: { branches: [main] }
+  pull_request:
+  schedule:
+    - cron: '23 1 * * 1' # every Monday, to notice when Air4Thai changes
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./setup.sh && docker compose up -d --wait --wait-timeout 180
+      - run: python3 test/check.py
+      - name: screenshot
+        run: |
+          npm init -y >/dev/null && npm i --silent playwright && npx playwright install --with-deps chromium-headless-shell >/dev/null
+          node test/screenshot.mjs
+      - uses: actions/upload-artifact@v4
+        with: { name: screenshots, path: '*.png' }
+      - if: failure()
+        run: docker compose logs --tail 60
