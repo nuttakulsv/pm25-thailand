@@ -10,8 +10,10 @@ services:
       DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUX_TOKEN:?run ./setup.sh first}
       DOCKER_INFLUXDB_INIT_ORG: pm25
       DOCKER_INFLUXDB_INIT_BUCKET: air
+      READER_PASSWORD: ${READER_PASSWORD:?run ./setup.sh first}
+      WRITER_PASSWORD: ${WRITER_PASSWORD:?run ./setup.sh first}
       DOCKER_INFLUXDB_INIT_RETENTION: 0s # keep everything, a year is well under 1 GB
-    volumes: ["influxdb:/var/lib/influxdb2"]
+    volumes: ["influxdb:/var/lib/influxdb2", "./influxdb:/docker-entrypoint-initdb.d:ro"]
     healthcheck:
       test: ["CMD", "influx", "ping"]
       interval: 5s
@@ -22,7 +24,7 @@ services:
   telegraf:
     image: telegraf:1.41.0
     environment:
-      INFLUX_TOKEN: ${INFLUX_TOKEN}
+      WRITER_PASSWORD: ${WRITER_PASSWORD}
       SSL_CERT_DIR: /etc/ssl/certs:/certs # see certs/lets-encrypt.pem
     volumes: ["./telegraf/telegraf.conf:/etc/telegraf/telegraf.conf:ro", "./certs:/certs:ro"]
     depends_on: { influxdb: { condition: service_healthy } }
@@ -33,7 +35,7 @@ services:
     image: python:3.14-alpine
     command: python -u /history.py
     environment:
-      INFLUX_TOKEN: ${INFLUX_TOKEN}
+      WRITER_PASSWORD: ${WRITER_PASSWORD}
       HISTORY_DAYS: ${HISTORY_DAYS:-7}
     volumes: ["./history/history.py:/history.py:ro", "./certs:/certs:ro"]
     depends_on: { influxdb: { condition: service_healthy } }
@@ -49,7 +51,7 @@ services:
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /dashboards/pm25.json
       GF_DATE_FORMATS_DEFAULT_TIMEZONE: Asia/Bangkok
       GF_ANALYTICS_REPORTING_ENABLED: "false"
-      INFLUX_TOKEN: ${INFLUX_TOKEN}
+      READER_PASSWORD: ${READER_PASSWORD}
       LINE_GATEWAY_TOKEN: ${AUTH_TOKEN:-not-set}
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
@@ -61,9 +63,12 @@ services:
 
   # docker compose --profile line up -d
   alertmanager-line:
-    image: ghcr.io/nuttakulsv/alertmanager-line:1
+    image: ghcr.io/nuttakulsv/alertmanager-line:1.0.0
     profiles: [line]
-    env_file: .env
+    environment:
+      AUTH_TOKEN: ${AUTH_TOKEN:-}
+      LINE_CHANNEL_ACCESS_TOKEN: ${LINE_CHANNEL_ACCESS_TOKEN:-}
+      LINE_TO: ${LINE_TO:-}
     stop_grace_period: 60s
     restart: unless-stopped
 

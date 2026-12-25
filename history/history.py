@@ -68,9 +68,9 @@ def to_lines(answer, stations):
 
 def write(lines):
     req = urllib.request.Request(
-        f"{INFLUX}/api/v2/write?org=pm25&bucket=air&precision=s",
+        f"{INFLUX}/write?db=air&precision=s",
         data="\n".join(lines).encode(),
-        headers={"Authorization": f"Token {os.environ['INFLUX_TOKEN']}"},
+        headers={"Authorization": f"Token writer:{os.environ['WRITER_PASSWORD']}"},
     )
     urllib.request.urlopen(req, timeout=60).close()
 

@@ -3,6 +3,7 @@ import json
 import os
 import sys
 import time
+import urllib.error
 import urllib.request
 
 GRAFANA = "http://localhost:" + os.environ.get("GRAFANA_PORT", "3000")
@@ -41,11 +42,24 @@ def rules():
     print("ok alert rules")
 
 
+def read_only():
+    """The dashboard is open to anyone who can reach it, so its queries must not change data."""
+    target = call("/api/dashboards/uid/pm25")["dashboard"]["panels"][3]["targets"][0]
+    try:
+        rows({**target, "query": 'DROP MEASUREMENT "air"'}, "drop")
+    except (AssertionError, urllib.error.HTTPError) as e:
+        print(f"ok visitors cannot delete ({e})")
+    else:
+        assert rows(target, "after drop"), "a visitor deleted the data"
+        print("ok visitors cannot delete")
+
+
 deadline = time.time() + 240
 while True:
     try:
         panels()
         rules()
+        read_only()
         break
     except (AssertionError, OSError, KeyError) as e:
         if time.time() > deadline:

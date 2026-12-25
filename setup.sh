@@ -8,6 +8,8 @@ random() { od -An -N24 -tx1 /dev/urandom | tr -d ' \n'; }
 cat > .env <<EOF
 ADMIN_PASSWORD=$(random)
 INFLUX_TOKEN=$(random)
+READER_PASSWORD=$(random)
+WRITER_PASSWORD=$(random)
 HISTORY_DAYS=7
 GRAFANA_PORT=3000
 
