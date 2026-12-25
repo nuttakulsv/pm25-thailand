@@ -54,7 +54,7 @@ def read_only():
         print("ok visitors cannot delete")
 
 
-deadline = time.time() + 240
+deadline = time.time() + 150
 while True:
     try:
         panels()

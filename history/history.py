@@ -2,6 +2,7 @@
 
 Writing the same hour twice overwrites it, so running this again is safe and fills gaps.
 """
+import base64
 import json
 import os
 import ssl
@@ -67,10 +68,11 @@ def to_lines(answer, stations):
 
 
 def write(lines):
+    login = base64.b64encode(f"writer:{os.environ['WRITER_PASSWORD']}".encode()).decode()
     req = urllib.request.Request(
         f"{INFLUX}/write?db=air&precision=s",
         data="\n".join(lines).encode(),
-        headers={"Authorization": f"Token writer:{os.environ['WRITER_PASSWORD']}"},
+        headers={"Authorization": f"Basic {login}"},
     )
     urllib.request.urlopen(req, timeout=60).close()
 
@@ -98,7 +100,8 @@ if __name__ == "__main__":
     while True:
         try:
             copy(days)
-            days = 1  # from now on yesterday and today are enough
+            days, wait = 1, 3600  # from now on yesterday and today are enough
         except Exception as e:  # keep running: the next round fills what this one missed
             print(f"failed, will try again: {e}", file=sys.stderr, flush=True)
-        time.sleep(3600)
+            wait = 60
+        time.sleep(wait)
