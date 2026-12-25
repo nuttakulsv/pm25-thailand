@@ -50,7 +50,7 @@ def read_only():
         rows({**target, "query": 'DROP MEASUREMENT "not_there"'}, "drop")
     except (AssertionError, urllib.error.HTTPError) as e:
         reason = e.read().decode() if isinstance(e, urllib.error.HTTPError) else str(e)
-        assert "authorized" in reason or "forbidden" in reason, f"refused for another reason: {reason}"
+        assert "insufficient permissions" in reason, f"refused for another reason: {reason}"
         print(f"ok visitors cannot delete: {reason[:200]}")
     else:
         sys.exit("visitors can delete data")
