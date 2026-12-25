@@ -45,13 +45,15 @@ def rules():
 def read_only():
     """The dashboard is open to anyone who can reach it, so its queries must not change data."""
     target = call("/api/dashboards/uid/pm25")["dashboard"]["panels"][3]["targets"][0]
+    # A name that does not exist: if visitors could delete, this test should not be the one to do it.
     try:
-        rows({**target, "query": 'DROP MEASUREMENT "air"'}, "drop")
+        rows({**target, "query": 'DROP MEASUREMENT "not_there"'}, "drop")
     except (AssertionError, urllib.error.HTTPError) as e:
-        print(f"ok visitors cannot delete ({e})")
+        reason = e.read().decode() if isinstance(e, urllib.error.HTTPError) else str(e)
+        assert "authorized" in reason or "forbidden" in reason, f"refused for another reason: {reason}"
+        print(f"ok visitors cannot delete: {reason[:200]}")
     else:
-        assert rows(target, "after drop"), "a visitor deleted the data"
-        print("ok visitors cannot delete")
+        sys.exit("visitors can delete data")
 
 
 deadline = time.time() + 150

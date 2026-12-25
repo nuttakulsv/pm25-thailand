@@ -50,6 +50,8 @@ def tag(value):
 
 def to_lines(answer, stations):
     """Air4Thai history as InfluxDB line protocol."""
+    if answer.get("result") != "OK":
+        raise ValueError(f"Air4Thai answered {str(answer)[:200]}")
     lines = []
     for station in answer.get("stations") or []:
         about = stations[station["stationID"]]
@@ -63,7 +65,8 @@ def to_lines(answer, stations):
             ]
             if fields:
                 at = datetime.strptime(row["DATETIMEDATA"], "%Y-%m-%d %H:%M:%S").replace(tzinfo=BANGKOK)
-                lines.append(f"{series} {','.join(fields)} {int(at.timestamp())}")
+                if at <= datetime.now(BANGKOK):
+                    lines.append(f"{series} {','.join(fields)} {int(at.timestamp())}")
     return lines
 
 
@@ -92,6 +95,8 @@ def copy(days):
             write(lines)
         written += len(lines)
         time.sleep(1)  # be polite to a public service
+    if not written:
+        raise ValueError("Air4Thai had no hourly values at all")
     print(f"wrote {written} hours for {len(stations)} stations", flush=True)
 
 
